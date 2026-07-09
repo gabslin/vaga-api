@@ -13,6 +13,28 @@ const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
+app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const startedAt = Date.now();
+
+  res.on('finish', () => {
+    const durationMs = Date.now() - startedAt;
+    const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
+
+    console.log(
+      JSON.stringify({
+        level,
+        event: 'http_request',
+        method: req.method,
+        path: req.originalUrl,
+        status: res.statusCode,
+        duration_ms: durationMs,
+        ip: req.ip,
+      }),
+    );
+  });
+
+  next();
+});
 app.use(routes);
 
 // Serves images
@@ -41,6 +63,15 @@ app.use(
       // @ts-ignore
       res.status(err.errorCode).json(err.message);
     } else if (err) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          event: 'unhandled_error',
+          method: req.method,
+          path: req.originalUrl,
+          message: err.message,
+        }),
+      );
       res.status(500).json(err.message);
     }
   },
