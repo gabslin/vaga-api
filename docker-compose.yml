@@ -20,7 +20,7 @@ services:
     build:
       context: .
       target: runtime
-    image: ghcr.io/gabslin/vaga-api:local
+    image: ghcr.io/gabslin/vaga-api:latest
     container_name: realworld-api
     environment:
       NODE_ENV: production
